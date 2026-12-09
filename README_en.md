@@ -68,7 +68,7 @@ Outputs stay in `work/<channel>/<version>/`; Stable and Nightly remain separate.
 
 | Command | Purpose |
 |---|---|
-| `data extract --all` | Export official language data, items, materials, elements, characters, zones, quests and religions |
+| `data extract --all` | Export official language data and all 30 core `Source*` tables (items, recipes, materials, elements, characters, zones, quests, religions, stats, formulas, tiles and mechanics) |
 | `decompile` / `source split` | Decompile and split source into classes |
 | `diff code` / `diff lang` | Compare source and language data between isolated versions |
 | `lookup` | Search official Chinese/English/Japanese names and IDs |

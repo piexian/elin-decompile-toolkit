@@ -46,8 +46,8 @@ def _resolve_game_dir(info: dict, explicit: Path | None) -> Path:
     return game_assets.find_game_dir(None)
 
 
-def _run_table(name: str, data: bytes, lang_dir: Path, data_dir: Path) -> str:
-    """提取一张表：严格解析 → ID 校验 → 写输出，返回摘要行。"""
+def _run_table(name: str, data: bytes, lang_dir: Path, data_dir: Path) -> tuple[str, int]:
+    """提取一张表：严格解析 → ID 校验 → 写输出，返回摘要行与行数。"""
     cfg = extractors.TABLES[name]
     rows = cfg["extract"](data, lang_dir)
     lang_path = lang_dir / cfg["lang"]
@@ -59,13 +59,6 @@ def _run_table(name: str, data: bytes, lang_dir: Path, data_dir: Path) -> str:
         id_column=cfg.get("id_column", False),
     )
     note = check_ids(rows, lang_ids, cfg["ids"], cfg.get("allow", frozenset()))
-    if cfg.get("allow"):
-        extra = sorted(set(lang_ids) - {r["id"] for r in rows})
-        if extra:
-            note = (
-                f"语言包含 {len(extra)} 个运行时生成的 ID（50100..51416，每组 0..16），"
-                "非资产行，未写入"
-            )
     if "row_build" in cfg:
         rows = cfg["row_build"](rows)
     if "lang_build" in cfg:
@@ -76,7 +69,7 @@ def _run_table(name: str, data: bytes, lang_dir: Path, data_dir: Path) -> str:
     line = f"{name}: {len(rows)} 行 -> {cfg['out']}"
     if note:
         line += f"\n  {note}"
-    return line
+    return line, len(rows)
 
 
 def _run_canonical(data: bytes, lang_dir: Path, data_dir: Path) -> str:
@@ -90,6 +83,27 @@ def _run_canonical(data: bytes, lang_dir: Path, data_dir: Path) -> str:
     return f"canonical: things {len(things)} 行, recipes {len(recipes)} 条 -> things.jsonl / recipes.json"
 
 
+def extract_all(workspace: Path, game_dir: Path, *, quiet: bool = False) -> dict[str, int]:
+    """提取官方语言包、全部 30 张 Source 表及 canonical 表到工作区 data/ 目录。"""
+    data_dir = workspace / "data"
+    lang_dir = data_dir / "lang"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    counts = language.export_lang(game_assets.lang_cn_dir(game_dir), lang_dir)
+    if not quiet:
+        print(f"lang: {len(counts)} 个文件 -> {lang_dir}")
+    summary = {"lang": len(counts)}
+    data = game_assets.read_assets(game_dir)
+    for name in extractors.TABLE_ORDER:
+        line, row_count = _run_table(name, data, lang_dir, data_dir)
+        summary[name] = row_count
+        if not quiet:
+            print(line)
+    canonical_line = _run_canonical(data, lang_dir, data_dir)
+    if not quiet:
+        print(canonical_line)
+    return summary
+
+
 def _run_extract(args: argparse.Namespace) -> int:
     """执行提取，返回退出码。"""
     info = _load_workspace(args.workspace)
@@ -98,14 +112,15 @@ def _run_extract(args: argparse.Namespace) -> int:
     game_dir = _resolve_game_dir(info, args.game)
 
     if args.all:
-        targets = ["lang"] + extractors.TABLE_ORDER + ["canonical"]
-    else:
-        targets = args.table
-        unknown = [t for t in targets if t not in ("lang", "canonical") and t not in extractors.TABLES]
-        if unknown:
-            raise ElinToolError(f"未知表名：{'、'.join(unknown)}（可选：lang、{'、'.join(extractors.TABLE_ORDER)}、canonical）")
-        if not targets:
-            raise ElinToolError("用 --all 或至少一个 --table 指定提取目标")
+        extract_all(args.workspace, game_dir)
+        return 0
+
+    targets = args.table
+    unknown = [t for t in targets if t not in ("lang", "canonical") and t not in extractors.TABLES]
+    if unknown:
+        raise ElinToolError(f"未知表名：{'、'.join(unknown)}（可选：lang、{'、'.join(extractors.TABLE_ORDER)}、canonical）")
+    if not targets:
+        raise ElinToolError("用 --all 或至少一个 --table 指定提取目标")
 
     data = None
     for t in targets:
@@ -118,7 +133,8 @@ def _run_extract(args: argparse.Namespace) -> int:
         if t == "canonical":
             print(_run_canonical(data, lang_dir, data_dir))
         else:
-            print(_run_table(t, data, lang_dir, data_dir))
+            line, _ = _run_table(t, data, lang_dir, data_dir)
+            print(line)
     return 0
 
 

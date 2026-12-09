@@ -9,8 +9,15 @@ from ..errors import GameIncompleteError, WorkspaceError
 from ..game_assets import iter_table_headers
 
 
-def extract_table(data: bytes, name: str, parse, count_range: tuple[int, int]) -> tuple[list, str]:
-    """按对象头候选逐个尝试严格解析整表，要求 _index 连续，返回 (rows, 源 xlsx 名)。"""
+def extract_table(
+    data: bytes,
+    name: str,
+    parse,
+    count_range: tuple[int, int],
+    *,
+    check_index: bool = True,
+) -> tuple[list, str]:
+    """按对象头候选逐个尝试严格解析整表，默认要求 _index 连续，返回 (rows, 源 xlsx 名)。"""
     err = None
     for pos in iter_table_headers(data, name):
         try:
@@ -27,7 +34,7 @@ def extract_table(data: bytes, name: str, parse, count_range: tuple[int, int]) -
             rows = []
             while len(rows) < count:
                 row = parse(c)
-                if row["_index"] != len(rows):
+                if check_index and row["_index"] != len(rows):
                     raise ParseError(f"_index 不连续: {row['_index']} != {len(rows)}", c.p)
                 rows.append(row)
             return rows, src

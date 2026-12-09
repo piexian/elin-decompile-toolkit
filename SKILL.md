@@ -154,7 +154,7 @@ python -m scripts chunks --workspace "$WS"
 | Command | Purpose |
 |---|---|
 | `check` / `workspace init` | Validate the game and create a Stable/Nightly workspace with `version.json` |
-| `data extract --all` | Export the language pack and strictly parse Thing, Material, Element, Chara, Zone, Quest and Religion tables |
+| `data extract --all` | Export the language pack and strictly parse all 30 core `Source*` tables (things, crafter recipes, materials, elements, charas, races, jobs, hobbies, stats, calcs, objs, blocks, floors, zones, quests, religions, etc.) |
 | `decompile` | Run `ilspycmd`, normalize source encoding and record the DLL hash |
 | `source split` | Split a single dump or project source into `kb/source/classes` for optional code chunks |
 | `diff code` / `diff lang` | Compare two isolated workspaces by source type and language-table entity ID |
@@ -293,6 +293,8 @@ The default corpus contains official translation/data chunks only. Code chunks a
 - **A C# language server needs a project, not a pile of `.cs` files**: serving the source dir to `astrbot_plugin_self_file_search`'s LSP tools only works when the dir is the `ilspycmd -p` output (`Elin.csproj` + files that keep their `using` headers). Loose directories throw `System.Exception: no or .csproj/.fsproj or sln files found` at startup, and `scripts source split`'s per-class split is unusable for this because those files were cut out of a single dump and carry no `using` lines.
 - **Version diffing**: archive the old decompile before regenerating. `scripts diff code` shows which classes changed, but empty shells and pure-render classes are mostly noise.
 - **Never put intermediate files in `/tmp`**: Git Bash and Windows Python resolve it differently; use project-relative paths.
+- **`SourceElement.Row` ends with `int idMold` — never treat a non-zero trailing int as end-of-table.** Rows 0..885 have `idMold == 0`, while the `50100+` elemental attack spells (`ball_Fire`..`missile_Cat`) have `idMold` in `7000..7013` and sit directly in `sharedassets0.assets`. Treating `idMold != 0` as a sentinel truncates the table and forces brittle hardcoding of the attack-element count (which broke when EA 23.365 Nightly added the 18th attack element `Cat`). Use `extract_table` with `idMold` included.
+- **`SourceCollectible` leaves `_index == 0` on every serialized row.** Parse it with `check_index=False` and rely on exact row count plus `Collectible.json` ID-set equality.
 - **Entities lose their names when packed**: after packing several entities into one heading section, only the first entity's title survives. Every entity's body must carry a `**Name (table id=xxx)**` line, otherwise later entities in the same section lose their id and primary name.
 
 ## Reference files

@@ -22,7 +22,7 @@ data/version_changes.json  version-change source table, rendered by `scripts cor
 | Path | Contents | Produced by |
 |---|---|---|
 | `work/<channel>/<version>/data/lang/` | official Chinese language pack, 83 tables | `python -m scripts data extract --all` |
-| `work/<channel>/<version>/data/*.json*` | strict item, material, element, character, zone, quest and religion data | `python -m scripts data extract --all` |
+| `work/<channel>/<version>/data/*.json*` | strict extracted data for 30 core `Source*` tables (things, recipes, crafter recipes, materials, elements, charas, races, jobs, hobbies, stats, calcs, objs, blocks, floors, zones, quests, religions, etc.) | `python -m scripts data extract --all` |
 | `work/<channel>/<version>/src/` | UTF-8 decompiled source or `ilspycmd -p` project | `python -m scripts decompile` |
 | `work/<channel>/<version>/kb/source/classes/` | per-class source files for optional code chunks | `python -m scripts source split` |
 | `work/<channel>/<version>/kb/` | RAG corpus and AstrBot upload chunks | `corpus build` and `chunks` |
@@ -69,7 +69,7 @@ Before using or publishing a workspace, the Agent checks `version.json`, channel
 
 The dependency preflight is read-only by default. Check Python, .NET SDK, `ilspycmd`, Node.js and Pillow only when the requested command needs them. Ask once before installing; after approval run the verified commands non-interactively. On Windows, use `winget` for missing Python/.NET/Node packages, `dotnet tool install --global ilspycmd` for `ilspycmd`, and `python -m pip install Pillow` for sprites. Installation failures must include the command, exit result and the matching official page; use the one-command domestic npm/PyPI fallback only when documented, never an unverified MCP or release mirror.
 
-`data extract --all` includes the strict 13-row `SourceReligion` table. `pages gods` generates god/apostle drafts from that data and the official language pack. Ylvapedia commands are optional, cached supplements: record URL, revision, fetch time and hash, and leave official Chinese names and local mechanics data unchanged. Do not crawl the site or use its content for training.
+`data extract --all` extracts all 30 core non-empty `Source*` tables (including the strict 13-row `SourceReligion`, `SourceRecipe`, `SourceHobby`, `SourceStat`, `SourceCalc`, `SourceObj`, `SourceBlock`, `SourceFloor`, `SourceResearch`, `SourceHomeResource`, `SourceCheck`, `SourceTactics`, and all `SourceElement` rows including `idMold` elemental spells). `pages gods` generates god/apostle drafts from that data and the official language pack. Ylvapedia commands are optional, cached supplements: record URL, revision, fetch time and hash, and leave official Chinese names and local mechanics data unchanged. Do not crawl the site or use its content for training.
 
 ## Local Python checks
 

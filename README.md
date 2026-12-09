@@ -68,7 +68,7 @@ python -m scripts chunks --workspace "$WS"
 
 | 命令 | 用途 |
 |---|---|
-| `data extract --all` | 提取官方语言包及物品、材质、元素、角色、地点、任务和神祇 |
+| `data extract --all` | 提取官方语言包及全部 30 张核心 `Source*` 数值表（物品、配方、材质、元素、角色、地点、任务、神祇、状态、公式、地图与机制表等） |
 | `decompile` / `source split` | 反编译源码并按类拆分 |
 | `diff code` / `diff lang` | 比较两个隔离版本的源码和语言表 |
 | `lookup` | 按官方中/英/日名称或 ID 查询 |
