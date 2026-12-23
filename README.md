@@ -74,6 +74,7 @@ python -m scripts chunks --workspace "$WS"
 | `lookup` | 按官方中/英/日名称或 ID 查询 |
 | `corpus build` / `chunks` | 构建 RAG 语料和 AstrBot 上传块 |
 | `pages` / `sprites` | 生成角色、地点、神祇草稿并裁剪图集 |
+| `scripts/build_race_base_tabx.py` | 独立脚本（仅标准库）：从 `data` 目录生成种族 `Data:Race/Base.tabx`（JsonConfig），可离线产出 `.tabx` 或加 `--upload` 上传至目标 MediaWiki |
 | `ylvapedia fetch` / `pages enrich-ylvapedia` | 缓存并生成带来源的外部补充审阅稿 |
 
 官方中文名和本地游戏数据优先，禁止自译；Ylvapedia 只作补充。`ilspycmd` 输出严格按 UTF-8/GBK 检测；语言包 `*r` 表示随机名字，通常应查 `aka` 或 `detail`，不是固定原名占位。不要混用版本或使用部分解析结果。
