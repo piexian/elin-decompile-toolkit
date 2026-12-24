@@ -77,6 +77,7 @@ python -m scripts chunks --workspace "$WS"
 | `scripts/build_race_base_tabx.py` | 独立脚本（仅标准库）：从 `data` 目录生成种族 `Data:Race/Base.tabx`（JsonConfig），可离线产出 `.tabx` 或加 `--upload` 上传至目标 MediaWiki |
 | `ylvapedia fetch` / `pages enrich-ylvapedia` | 缓存并生成带来源的外部补充审阅稿 |
 | `scripts/chara_panel.py` | 独立脚本（仅标准库）：按角色 id 模拟生成面板（元素区间与潜力、DV/PV、AI 参数），输出 Monster SMW 模板草稿 |
+| `scripts/build_chara_panel_tabx.py` | 独立脚本（仅标准库）：批量模拟角色面板与专长，生成平铺的 `Panel.tabx` 与 `PanelNotes.tabx`（供站点 Lua 模块渲染） |
 
 官方中文名和本地游戏数据优先，禁止自译；Ylvapedia 只作补充。`ilspycmd` 输出严格按 UTF-8/GBK 检测；语言包 `*r` 表示随机名字，通常应查 `aka` 或 `detail`，不是固定原名占位。不要混用版本或使用部分解析结果。
 
@@ -85,5 +86,14 @@ python -m scripts chunks --workspace "$WS"
 Ylvapedia 用户页 [User:びゃっこ](https://ylvapedia.wiki/wiki/User:%E3%81%B3%E3%82%83%E3%81%A3%E3%81%93#キャラ生成シミュレーション用コード) 的 `cs.eval` C# 代码（`Unkokko`）展示了角色生成面板的取数链路：种族/职业 `elementMap`（含属性与默认 1 级技能）、`Element.GetSourceValue` 等级缩放、`Skill.GetSourcePotential` 技能潜力、`Feat.Apply`、`Chara.DV/PV` 与 `Tactics` 的 AI 参数回退。该页 2026-12-24 版本有多处实现错误（`curve` 常数、最小/最大累加、技能潜力写入元素值、DV/PV 重复累加、Tactics 角色 ID 回退缺失等），只能作为源码方法链索引；按本地反编译源码与 `data/` 重算，缺少 uid 种子时只能给出期望与区间。
 
 该工作流已实现为独立脚本 `scripts/chara_panel.py`：`python3 scripts/chara_panel.py --data-dir work/stable/23.362.1/data <角色id>...`，默认输出到标准输出，支持 `--out-dir`、`--level` 与 `--template`。
+
+批量预生成（供 `模块:MonsterPanel` 读取的 `Data:Chara/Panel.tabx` 与 `Data:Chara/PanelNotes.tabx`）使用共享模拟库 `scripts/chara_sim.py` 与生成器 `scripts/build_chara_panel_tabx.py`（生成时会校验所有单元格无换行控制符且不超过 400 字符；`PanelNotes` 已存在时不覆盖）：
+
+```bash
+python3 scripts/build_chara_panel_tabx.py --stable-dir work/stable/23.362.1/data \
+  --extra-chara imotonekomaton=/path/to/Nightly/data --out-dir build/panel-tabx
+```
+
+`PanelNotes.tabx` 的人工补充与覆盖独立维护；也可用 `--notes-json <种子.json>` 首次生成种子内容。
 
 完整参数、版本 diff、知识库、MCP 安装和故障处理见 [SKILL.md](SKILL.md)。

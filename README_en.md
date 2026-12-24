@@ -76,6 +76,7 @@ Outputs stay in `work/<channel>/<version>/`; Stable and Nightly remain separate.
 | `pages` / `sprites` | Generate character, zone and god drafts and crop atlas sprites |
 | `ylvapedia fetch` / `pages enrich-ylvapedia` | Cache and generate source-stamped external review supplements |
 | `scripts/chara_panel.py` | Standalone script (stdlib only): simulate a generated character panel per id (element ranges/potentials, DV/PV, AI parameters) and write a Monster SMW draft |
+| `scripts/build_chara_panel_tabx.py` | Standalone script (stdlib only): batch-simulate character panels and feats into flat `Panel.tabx` / `PanelNotes.tabx` for Lua rendering |
 
 Official Chinese names and local game data take precedence; never self-translate. Ylvapedia is supplementary only. Detect strict UTF-8/GBK `ilspycmd` output; a language-pack `*r` means a random name, so look up `aka` or `detail` instead of treating it as a fixed original name. Do not mix versions or use partial parses.
 
@@ -84,5 +85,14 @@ Official Chinese names and local game data take precedence; never self-translate
 The Ylvapedia user page [User:びゃっこ](https://ylvapedia.wiki/wiki/User:%E3%81%B3%E3%82%83%E3%81%A3%E3%81%93#キャラ生成シミュレーション用コード) publishes `cs.eval` C# code (`Unkokko`) that traces how generated character panels are derived: race/job `elementMap` (attributes plus default level-1 skills), `Element.GetSourceValue` level scaling, `Skill.GetSourcePotential`, `Feat.Apply`, `Chara.DV/PV`, and the `Tactics` AI parameter fallback. The 2026-12-24 revision has several implementation errors (wrong `curve` constant, broken min/max accumulation, skill potential written into element values, DV/PV added twice, missing character-id tactics fallback), so use it only as a map of the source call chain; recompute from the local decompile and `data/`, using expected/min/max ranges when no uid seed is available.
 
 This workflow is implemented as the standalone script `scripts/chara_panel.py`: `python3 scripts/chara_panel.py --data-dir work/stable/23.362.1/data <chara ids>...` prints to stdout by default and supports `--out-dir`, `--level` and `--template`.
+
+For batch precomputation (`Data:Chara/Panel.tabx` and `Data:Chara/PanelNotes.tabx` read by `模块:MonsterPanel`), use the shared simulation module `scripts/chara_sim.py` and generator `scripts/build_chara_panel_tabx.py` (validates cell length <= 400 and no control characters; never overwrites an existing `PanelNotes.tabx`):
+
+```bash
+python3 scripts/build_chara_panel_tabx.py --stable-dir work/stable/23.362.1/data \
+  --extra-chara imotonekomaton=/path/to/Nightly/data --out-dir build/panel-tabx
+```
+
+`PanelNotes.tabx` is maintained separately for manual overrides; `--notes-json <seed.json>` seeds it on first creation.
 
 See [SKILL.md](SKILL.md) for all options, version diffs, knowledge-base workflows, MCP installation and troubleshooting.
