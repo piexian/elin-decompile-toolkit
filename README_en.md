@@ -75,7 +75,14 @@ Outputs stay in `work/<channel>/<version>/`; Stable and Nightly remain separate.
 | `corpus build` / `chunks` | Build the RAG corpus and AstrBot upload chunks |
 | `pages` / `sprites` | Generate character, zone and god drafts and crop atlas sprites |
 | `ylvapedia fetch` / `pages enrich-ylvapedia` | Cache and generate source-stamped external review supplements |
+| `pages chara-panel` | Simulate a generated character panel per id (element ranges/potentials, DV/PV, AI parameters) and write a Monster SMW draft under `reports/pages/chara-panels/` |
 
 Official Chinese names and local game data take precedence; never self-translate. Ylvapedia is supplementary only. Detect strict UTF-8/GBK `ilspycmd` output; a language-pack `*r` means a random name, so look up `aka` or `detail` instead of treating it as a fixed original name. Do not mix versions or use partial parses.
+
+## Reference: community character-generation simulation
+
+The Ylvapedia user page [User:びゃっこ](https://ylvapedia.wiki/wiki/User:%E3%81%B3%E3%82%83%E3%81%A3%E3%81%93#キャラ生成シミュレーション用コード) publishes `cs.eval` C# code (`Unkokko`) that traces how generated character panels are derived: race/job `elementMap` (attributes plus default level-1 skills), `Element.GetSourceValue` level scaling, `Skill.GetSourcePotential`, `Feat.Apply`, `Chara.DV/PV`, and the `Tactics` AI parameter fallback. The 2026-12-24 revision has several implementation errors (wrong `curve` constant, broken min/max accumulation, skill potential written into element values, DV/PV added twice, missing character-id tactics fallback), so use it only as a map of the source call chain; recompute from the local decompile and `data/`, using expected/min/max ranges when no uid seed is available.
+
+This workflow is implemented as `python -m scripts pages chara-panel --workspace "$WS" <chara ids>...`; outputs go to `reports/pages/chara-panels/<id>.wikitext`, with optional `--level` and `--template`.
 
 See [SKILL.md](SKILL.md) for all options, version diffs, knowledge-base workflows, MCP installation and troubleshooting.

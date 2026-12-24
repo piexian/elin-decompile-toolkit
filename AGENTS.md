@@ -45,8 +45,8 @@ Checked in (not generated): `data/version_changes.json` — the version-change s
 | Official Elin MCP endpoint | https://mcp.elin-modding.net/ — remote `elin` knowledge server; setup instructions at `/llms.txt` |
 | Elin MCP source and skill | https://github.com/Elin-Modding-Resources/Elin.MCP |
 | Public decompile dump | https://github.com/Elin-Modding-Resources/Elin-Decompiled — static reference, not an MCP server |
-| Chinese-language Elin wiki (target of the drafts) | https://elin.huijiwiki.com/ |
-| Wiki image-upload rules (categories, naming) | https://elin.huijiwiki.com/wiki/MediaWiki:Uploadfiles-info |
+| Elin wiki (target of the drafts) | https://www.ylvania.cn/ |
+| Wiki image-upload rules (categories, naming) | https://www.ylvania.cn/wiki/MediaWiki:Uploadfiles-info |
 | Ylvapedia MediaWiki API (optional supplement only) | https://ylvapedia.wiki/api.php ; use `parse/wikitext` or `query/revisions`, cache revision metadata and never replace official names/data |
 
 The game directory is located automatically by `scripts` (`--game` first, then `ELIN_GAME_DIR`, Steam roots, `libraryfolders.vdf` and `appmanifest_2135150.acf`); run `python -m scripts check --game <game-dir>` to verify it.
