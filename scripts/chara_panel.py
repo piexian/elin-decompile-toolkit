@@ -1,12 +1,18 @@
-"""角色生成面板模拟：按游戏生成公式计算元素区间、潜力、DV/PV 与 AI 参数。"""
+#!/usr/bin/env python3
+"""角色生成面板模拟：按游戏生成公式计算元素区间、潜力、DV/PV 与 AI 参数。
 
+仅依赖 Python 标准库，默认只写本地 .wikitext 草稿、不联网。
+用法（配合 piexian/elin-decompile-toolkit 提取的 data 目录）：
+  python3 scripts/chara_panel.py --data-dir work/stable/23.362.1/data defender moyer
+  python3 scripts/chara_panel.py --data-dir work/stable/23.362.1/data --out-dir panels defender
+"""
 from __future__ import annotations
 
+import argparse
 import json
 import math
+import sys
 from pathlib import Path
-
-from .errors import ElinToolError, ExitCode
 
 MAX_LEVEL = 10_000_000
 VALUE_CAP = 99_999_999
@@ -184,10 +190,8 @@ FEAT_POTENTIAL_MODS = {
 }
 
 
-class CharaPanelError(ElinToolError):
+class CharaPanelError(Exception):
     """角色面板模拟失败。"""
-
-    exit_code = ExitCode.GAME_INCOMPLETE
 
 
 def _read_json(path: Path):
@@ -212,10 +216,10 @@ def _read_jsonl(path: Path) -> list:
         raise CharaPanelError(f"JSONL 损坏 {path}：{e}") from e
 
 
-def _require(workspace: Path, rel: str) -> Path:
-    path = workspace / rel
+def _require(data_dir: Path, rel: str) -> Path:
+    path = data_dir / rel
     if not path.is_file():
-        raise CharaPanelError(f"缺 {rel}（先执行 data extract --all）：{workspace}")
+        raise CharaPanelError(f"缺 {rel}（先执行 data extract --all）：{data_dir}")
     return path
 
 
@@ -344,17 +348,18 @@ def _apply_feat(
         mod_base(77, -a * (3 + _idiv(num, 4)))
 
 
-def _load_tables(workspace: Path) -> dict:
-    charas = {r["id"]: r for r in _read_jsonl(_require(workspace, "data/charas_full.jsonl"))}
-    races = {r["id"]: r for r in _read_json(_require(workspace, "data/races.json"))}
-    jobs = {r["id"]: r for r in _read_json(_require(workspace, "data/jobs.json"))}
-    tactics = {r["id"]: r for r in _read_json(_require(workspace, "data/tactics.json"))}
-    elements = {r["id"]: r for r in _read_jsonl(_require(workspace, "data/elements.jsonl"))}
+def _load_tables(data_dir: Path) -> dict:
+    data_dir = Path(data_dir)
+    charas = {r["id"]: r for r in _read_jsonl(_require(data_dir, "charas_full.jsonl"))}
+    races = {r["id"]: r for r in _read_json(_require(data_dir, "races.json"))}
+    jobs = {r["id"]: r for r in _read_json(_require(data_dir, "jobs.json"))}
+    tactics = {r["id"]: r for r in _read_json(_require(data_dir, "tactics.json"))}
+    elements = {r["id"]: r for r in _read_jsonl(_require(data_dir, "elements.jsonl"))}
     lang = {}
     for name in ("Chara", "Race", "Job", "Element", "Tactics", "Religion"):
-        lang[name] = _read_json(_require(workspace, f"data/lang/{name}.json"))
+        lang[name] = _read_json(_require(data_dir, f"lang/{name}.json"))
     version = ""
-    version_path = workspace / "version.json"
+    version_path = data_dir.parent / "version.json"
     if version_path.is_file():
         try:
             version = str(_read_json(version_path).get("version", ""))
@@ -420,13 +425,13 @@ def _faith_of(chara: dict, lang_religion: dict) -> str:
 
 
 def simulate_chara(
-    workspace: Path,
+    data_dir: Path,
     chara_id: str,
     level: int | None = None,
     template: str = "Template:Monster SMW En",
 ) -> str:
     """生成指定角色的 Monster SMW 模板草稿。"""
-    return _simulate(_load_tables(Path(workspace)), chara_id, level, template)
+    return _simulate(_load_tables(Path(data_dir)), chara_id, level, template)
 
 
 def _simulate(
@@ -573,16 +578,16 @@ def _simulate(
 
 
 def chara_panels(
-    workspace: Path,
+    data_dir: Path,
     ids: list[str],
     level: int | None,
     output: Path | None,
     template: str,
 ) -> list[Path]:
     """批量生成并写入角色面板草稿，返回输出文件列表。"""
-    workspace = Path(workspace)
-    tables = _load_tables(workspace)
-    outdir = output or workspace / "reports" / "pages" / "chara-panels"
+    data_dir = Path(data_dir)
+    tables = _load_tables(data_dir)
+    outdir = output or Path.cwd()
     outdir.mkdir(parents=True, exist_ok=True)
     written = []
     for chara_id in ids:
@@ -593,3 +598,32 @@ def chara_panels(
         target.write_text(text, encoding="utf-8")
         written.append(target)
     return written
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="模拟角色生成面板并输出 Monster SMW 模板草稿")
+    parser.add_argument("--data-dir", required=True, type=Path, help="包含 charas_full.jsonl、races.json、jobs.json、elements.jsonl、tactics.json 与 lang/ 的源表数据目录")
+    parser.add_argument("--level", type=int, default=None, help="覆盖模拟等级（默认取角色默认等级）")
+    parser.add_argument("--out-dir", type=Path, default=None, help="输出目录；不指定则打印到标准输出")
+    parser.add_argument("--template", default="Template:Monster SMW En", help="SMW 模板名")
+    parser.add_argument("ids", nargs="+", help="官方 Chara ID，如 defender")
+    args = parser.parse_args(argv)
+    try:
+        tables = _load_tables(args.data_dir)
+        if args.out_dir is None:
+            for chara_id in args.ids:
+                if not chara_id or "/" in chara_id or "\\" in chara_id or chara_id in (".", ".."):
+                    raise CharaPanelError(f"非法角色 id：{chara_id!r}")
+                print(_simulate(tables, chara_id, args.level, args.template), end="")
+            return 0
+        paths = chara_panels(args.data_dir, args.ids, args.level, args.out_dir, args.template)
+    except CharaPanelError as e:
+        print(f"chara_panel 失败：{e}", file=sys.stderr)
+        return 1
+    for path in paths:
+        print(path, file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

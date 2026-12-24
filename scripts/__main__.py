@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
             "  chunks     打包 AstrBot 上传聚合文件（kb/embed_ready）\n"
             "  lookup     检索工作区数据\n"
             "  sprites    裁剪角色/物品精灵图\n"
-            "  pages      生成 wiki 草稿（角色表/角色页/角色面板/地点页）\n"
+            "  pages      生成 wiki 草稿（角色表/角色页/地点页）\n"
             "  source     按类拆分反编译源码（kb/source/classes）\n"
             "  ylvapedia  读取 Ylvapedia 补充页面和修订信息\n"
             "详情：python -m scripts <命令> --help"
