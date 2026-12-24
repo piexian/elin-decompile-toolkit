@@ -100,7 +100,7 @@ Write the anchor that would let someone reproduce the section, choosing the firs
   - **Untranslated entries** — some rows have misaligned language columns: `name` contains English while `name_EN` contains Japanese. Both cases indicate that no official Chinese translation exists. When exporting translation data, include every `*_EN` and `*_JP` column to preserve the original text.
   - **Random names** — a `*r` placeholder in a row indicates that a random name is generated rather than a fixed name. Look up `aka` or `detail` for the corresponding name or description, and explicitly state that the original entry uses a `*r` placeholder. If neither field provides the relevant information, state that as well.
 - **Images** — the file in the game plus the crop parameters (`Package/_Elona/Texture/objs_C.png` tile 782 → row 24 col 14).
-- **Computed numbers** — state the formula instead of the number alone, and mark it estimated: `<!-- 来源：属性与技能 = 种族/职业 elementMap 按 Element.GetSourceValue（Chara）等级缩放后相加（Card.SetLv / ElementContainer.ApplyElementMap），范围由 rnd 上下界推算；缺 uid 种子无单值 → 推算 -->`. `pages chara-panel` writes this shape into its output comments.
+- **Computed numbers** — state the formula instead of the number alone, and mark it estimated: `<!-- 来源：属性与技能 = 种族/职业 elementMap 按 Element.GetSourceValue（Chara）等级缩放后相加（Card.SetLv / ElementContainer.ApplyElementMap），范围由 rnd 上下界推算；缺 uid 种子无单值 → 推算 -->`. `scripts/chara_panel.py` writes this shape into its output comments.
 - **Several claims in one section** — one comment holding one line per claim, still a single comment.
 
 Sections that carry no sourced content (`== 导航 ==`, `== 参见 ==`, category tags) need no comment. `<!-- ... -->` is MediaWiki's comment syntax: it cannot nest and must not contain `--` inside, so keep one comment per section, on one line, and keep `来源` as the leading word so a grep for it lists every annotation in the page.
@@ -164,11 +164,10 @@ python -m scripts chunks --workspace "$WS"
 | `pages gods` | Generate god/apostle drafts from strict SourceReligion data and official names |
 | `ylvapedia fetch` / `revisions` | Cache optional Ylvapedia page wikitext with revision and fetch metadata |
 | `pages enrich-ylvapedia <ids>` | Produce review-only character supplements without overwriting official fields |
-| `pages chara-panel <ids>` | Simulate generated character panels (element ranges/potentials, DV/PV, AI parameters) and write `Template:Monster SMW En` drafts under `reports/pages/chara-panels/`; optional `--level` and `--template` |
 
 `--game` overrides workspace discovery. Without it, the CLI checks the workspace registration, `ELIN_GAME_DIR` and Steam libraries. Every command fails non-zero on incomplete data; do not continue after a partial parse.
 
-`python -m scripts pages chara-panel --workspace "$WS" defender moyer` writes one `.wikitext` per character id using the generation formulas (`Element.GetSourceValue`, `ElementContainer.ApplyElementMap`, `Feat.Apply`, `Chara.DV/PV`, `Tactics`). The tables carry no uid seed, so element values are min~max ranges and are marked as estimates in the page comment; equipment, faith, status and OnCreate special feats are not modeled, and `--level` reruns the same generation formulas at the given level. See README for the community reference and its known pitfalls.
+For generated monster panels, run the standalone `scripts/chara_panel.py --data-dir <data-dir> <ids>...` (stdlib only; prints templates to stdout or writes `.wikitext` files with `--out-dir`; optional `--level` and `--template`). It uses the generation formulas (`Element.GetSourceValue`, `ElementContainer.ApplyElementMap`, `Feat.Apply`, `Chara.DV/PV`, `Tactics`); tables carry no uid seed, so element values are min~max ranges marked as estimates, and equipment, faith, status and OnCreate special feats are not modeled. See README for the community reference and its known pitfalls.
 
 ### Optional Ylvapedia enrichment
 
