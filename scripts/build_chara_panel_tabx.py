@@ -113,6 +113,12 @@ NOTES_COLUMNS = [
     ("hobbySuffix", "string", "爱好值后缀标记(HTML)"),
     ("note", "string", "面板补充说明"),
     ("featNote", "string", "专长表补充说明"),
+    ("race", "string", "种族名覆盖"),
+    ("job", "string", "职业名覆盖"),
+    ("mount", "string", "骑乘适性覆盖"),
+    ("element", "string", "主元素抗性覆盖"),
+    ("height", "string", "身高覆盖"),
+    ("weight", "string", "体重覆盖"),
 ]
 
 RACE_CATEGORY_MAP = [
