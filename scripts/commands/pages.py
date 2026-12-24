@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .. import enrichment, pages
+from .. import chara_panel, enrichment, pages
 from ..errors import ElinToolError
 
 
@@ -28,6 +28,12 @@ def main(argv: list[str]) -> int:
     p5.add_argument("--workspace", required=True, type=Path)
     p5.add_argument("--output", type=Path, default=None)
     p5.add_argument("ids", nargs="+", help="官方 Chara ID，如 loytel")
+    p6 = sub.add_parser("chara-panel", help="模拟角色生成面板并输出 Monster SMW 模板草稿")
+    p6.add_argument("--workspace", required=True, type=Path)
+    p6.add_argument("--level", type=int, default=None, help="覆盖模拟等级（默认取角色默认等级）")
+    p6.add_argument("--output", type=Path, default=None, help="输出目录（默认 workspace/reports/pages/chara-panels）")
+    p6.add_argument("--template", default="Template:Monster SMW En", help="SMW 模板名")
+    p6.add_argument("ids", nargs="+", help="官方 Chara ID，如 defender")
     args = parser.parse_args(argv)
     try:
         if args.action == "chara-table":
@@ -38,6 +44,11 @@ def main(argv: list[str]) -> int:
             pages.zones(args.workspace)
         elif args.action == "gods":
             enrichment.gods(args.workspace, args.output)
+        elif args.action == "chara-panel":
+            for path in chara_panel.chara_panels(
+                args.workspace, args.ids, args.level, args.output, args.template
+            ):
+                print(path)
         else:
             enrichment.enrich_characters(args.workspace, args.ids, args.output)
     except ElinToolError as e:
