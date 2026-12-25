@@ -739,3 +739,161 @@ def zones(workspace: Path) -> Path:
     count += 1
     print(f"生成 {count} 个地点草稿 -> {outdir}")
     return outdir
+
+
+# ---------------------------------------------------------------- recipes
+
+
+def recipes(
+    workspace: Path,
+    manual: Path | None,
+    source: Path | None,
+    output: Path | None,
+) -> Path:
+    """从 canonical 与 SourceRecipe 数据生成可维护的配方列表草稿。"""
+    recipe_rows = _load_json(_require(workspace, "data/recipes.json"))
+    crafter_rows = _load_json(_require(workspace, "data/crafter_recipes.json"))
+    thing_lang = _load_json(_require(workspace, "data/lang/Thing.json"))
+    category_lang = _load_json(_require(workspace, "data/lang/Category.json"))
+    things = {
+        row["id"]: row for row in _read_jsonl(_require(workspace, "data/things_full.jsonl"))
+    }
+
+    factory_special = {
+        "none": "无固定设施",
+        "self": "自身",
+        "x": "特殊",
+    }
+
+    def name_of(item_id: str) -> str:
+        lang = thing_lang.get(str(item_id), {}) or {}
+        return lang.get("name") or item_id
+
+    def factory_name(factory: str) -> str:
+        if factory in factory_special:
+            return factory_special[factory]
+        return name_of(factory)
+
+    def component_name(component: str) -> str:
+        alternatives = component.split("|")
+        if len(alternatives) > 1:
+            return " / ".join(component_name(item) for item in alternatives)
+        if component == "+rune":
+            return "卢恩（可选）"
+        if component == "-":
+            return "无"
+        if component.startswith("+"):
+            return component[1:] + "（可选）"
+        item_id, _, count = component.partition("/")
+        name = name_of(item_id)
+        return f"{name} × {count}" if count else name
+
+    def category_name(item_id: str) -> str:
+        row = things.get(item_id, {})
+        category = row.get("category") or ""
+        return (category_lang.get(category, {}) or {}).get("name") or category
+
+    lines = [
+        "<!-- 本页由 scripts pages recipes 生成。常规配方和加工设备配方来自 Stable 工作区源表；可直接获取的配方单独保留人工维护区。 -->",
+        "== 制作配方 ==",
+        "",
+        "下表由 <code>data/recipes.json</code> 生成。<code>配方键</code>保留游戏源表的解锁键，方便版本更新时核对差异。",
+        "",
+        '{| class="wikitable sortable mw-collapsible"',
+        "!物品 ID !!物品名 !!设施 !!配方键 !!材料 !!类别",
+    ]
+    for row in recipe_rows:
+        recipe_key = "、".join(row.get("recipe_key") or []) or "—"
+        factories = "、".join(factory_name(x) for x in row.get("factory") or []) or "—"
+        components = "；".join(component_name(x) for x in row.get("components") or []) or "—"
+        lines.extend(
+            [
+                "|-",
+                "| <code>" + row["id"] + "</code>",
+                "| " + name_of(row["id"]),
+                "| " + factories,
+                "| " + recipe_key,
+                "| " + components,
+                "| " + category_name(row["id"]),
+            ]
+        )
+    lines.extend(["|}", "", "== 加工设备配方 ==", ""])
+    lines.append("下表由 <code>data/crafter_recipes.json</code> 生成，记录 <code>SourceRecipe</code> 的加工设施配方。")
+    lines.extend(["", '{| class="wikitable sortable mw-collapsible"', "!源表 ID !!设施 !!产物 !!数量 !!类型 !!材料 !!时间"])
+    for row in crafter_rows:
+        ingredients = []
+        for key in ("ing1", "ing2", "ing3"):
+            ingredients.extend(row.get(key) or [])
+        lines.extend(
+            [
+                "|-",
+                "| <code>" + str(row.get("id", "")) + "</code>",
+                "| " + factory_name(row.get("factory") or ""),
+                "| " + name_of(row.get("thing") or ""),
+                "| " + str(row.get("num") or "1"),
+                "| " + str(row.get("type") or ""),
+                "| " + "；".join(component_name(x) for x in ingredients),
+                "| " + str(row.get("time") or ""),
+            ]
+        )
+    lines.extend(["|}", ""])
+
+    candidates = []
+    if source and source.is_dir():
+        pattern = re.compile(r"(?:ThingGen\.CreateRecipe|recipes\.Add)\(\s*\"([^\"]+)\"")
+        for path in sorted(source.rglob("*.cs")):
+            for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                for match in pattern.finditer(line):
+                    candidates.append(
+                        {
+                            "id": match.group(1),
+                            "source": f"src/{path.relative_to(source)}:L{line_no}",
+                        }
+                    )
+    by_id = {}
+    for candidate in candidates:
+        by_id.setdefault(candidate["id"], []).append(candidate["source"])
+    lines.extend(
+        [
+            "== 源码直接获取候选 ==",
+            "",
+            "以下条目由反编译源码中的 <code>ThingGen.CreateRecipe</code> 或 <code>recipes.Add</code> 调用提取。它们只证明代码会发放或学习配方，任务名称、地点和条件仍放在下方人工维护区核对。",
+            "",
+            '{| class="wikitable sortable mw-collapsible"',
+            "!配方 ID !!名称 !!源码入口",
+        ]
+    )
+    for item_id in sorted(by_id):
+        lines.extend(
+            [
+                "|-",
+                "| <code>" + item_id + "</code>",
+                "| " + name_of(item_id),
+                "| " + "、".join(by_id[item_id]),
+            ]
+        )
+    lines.extend(["|}", ""])
+
+    if manual and manual.is_file():
+        lines.extend(manual.read_text(encoding="utf-8").strip().splitlines())
+    else:
+        lines.extend(
+            [
+                "== 人工维护的直接获取说明 ==",
+                "",
+                "<!-- 请在此维护任务、NPC、地点和价格条件；生成器不会覆盖本区。 -->",
+            ]
+        )
+    lines.extend(["", "[[分类:制作与加工]]", ""])
+
+    outpath = output or workspace / "reports" / "pages" / "配方列表-重生成.wikitext"
+    _reject_symlink(outpath, "配方列表草稿")
+    try:
+        outpath.parent.mkdir(parents=True, exist_ok=True)
+        outpath.write_text("\n".join(lines), encoding="utf-8")
+    except OSError as e:
+        raise PagesError(f"写出配方列表失败 {outpath}：{e}") from e
+    print(
+        f"生成配方列表 -> {outpath}（常规 {len(recipe_rows)} 条，加工 {len(crafter_rows)} 条，源码候选 {len(by_id)} 条）"
+    )
+    return outpath

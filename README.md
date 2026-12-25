@@ -74,7 +74,7 @@ python -m scripts chunks --workspace "$WS"
 | `lookup` | 按官方中/英/日名称或 ID 查询 |
 | `corpus build` / `chunks` | 构建 RAG 语料和 AstrBot 上传块 |
 | `pages` / `sprites` | 生成角色、地点、神祇草稿并裁剪图集 |
-| `scripts/build_race_base_tabx.py` | 独立脚本（仅标准库）：从 `data` 目录生成种族 `Data:Race/Base.tabx`（JsonConfig），可离线产出 `.tabx` 或加 `--upload` 上传至目标 MediaWiki |
+| `pages` / `sprites` | 生成角色、地点、神祇、配方列表草稿并裁剪图集 |
 | `ylvapedia fetch` / `pages enrich-ylvapedia` | 缓存并生成带来源的外部补充审阅稿 |
 | `scripts/chara_panel.py` | 独立脚本（仅标准库）：按角色 id 模拟生成面板（元素区间与潜力、DV/PV、AI 参数），输出 Monster SMW 模板草稿 |
 | `scripts/build_chara_panel_tabx.py` | 独立脚本（仅标准库）：批量模拟角色面板与专长，生成平铺的 `Panel.tabx` 与 `PanelNotes.tabx`（供站点 Lua 模块渲染） |

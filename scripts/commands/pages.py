@@ -28,6 +28,11 @@ def main(argv: list[str]) -> int:
     p5.add_argument("--workspace", required=True, type=Path)
     p5.add_argument("--output", type=Path, default=None)
     p5.add_argument("ids", nargs="+", help="官方 Chara ID，如 loytel")
+    p6 = sub.add_parser("recipes", help="生成可维护的配方列表草稿")
+    p6.add_argument("--workspace", required=True, type=Path)
+    p6.add_argument("--manual", type=Path, default=None, help="人工维护区 wikitext 文件")
+    p6.add_argument("--source", type=Path, default=None, help="反编译源码目录，用于提取直接获取候选")
+    p6.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
     try:
         if args.action == "chara-table":
@@ -38,6 +43,8 @@ def main(argv: list[str]) -> int:
             pages.zones(args.workspace)
         elif args.action == "gods":
             enrichment.gods(args.workspace, args.output)
+        elif args.action == "recipes":
+            pages.recipes(args.workspace, args.manual, args.source, args.output)
         else:
             enrichment.enrich_characters(args.workspace, args.ids, args.output)
     except ElinToolError as e:
