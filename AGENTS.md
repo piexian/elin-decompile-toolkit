@@ -89,6 +89,12 @@ If `ruff` is unavailable and the task touches `scripts/`, install it before chec
 3. **Every wiki section carries a source annotation by default.** Each `==` / `===` section ends with an HTML comment naming where the content came from or what to search in the source — decompiled class and method, extracted table and row id, language-pack row and column, or the game file path. Write them unless the user asks for a page without annotations; the forms and the anchor list are in SKILL.md under "Writing wiki pages".
 4. **Uploaded files follow the site's naming and category rules.** A `[[File:...]]` link stays red until the file exists, so images ship with the page. Sprites are cropped from the atlas (never screenshotted), names say what the file is, and every upload gets its category — `Sprite`, `立绘`, `能力`, `魔法`, `领域`, `物品`, `背景`, `PCC`, or `成就`. The full table and the naming rules are in SKILL.md under "Uploading images to the wiki".
 
+## Recipe page generation
+
+`SourceRecipe.factory` stores facility class names such as `Mill` and `WoodMill`, not `Thing.json` item IDs. `scripts/pages.py` must map every class name through `crafter_factory_item_ids` before reading the official Chinese name from `data/lang/Thing.json`; `data/lang/Recipe.json` contains only recipe IDs and versions, so it is not a facility translation table. Unknown facility classes must fail generation instead of being emitted as raw English.
+
+The real Stable workspace is the source of truth for recipe drafts. Before publishing, run `python -m scripts pages recipes --workspace work/stable/<version> --manual <manual-wikitext> --source work/stable/<version>/src --output <draft>` and verify the加工设备 table has zero raw `SourceRecipe.factory` class names.
+
 ## Modifying this skill
 
 - After changing any script, repackage and re-verify in a clean directory; the verification steps and expected values live in the maintainer's workspace guide (not in this repo).

@@ -764,6 +764,27 @@ def recipes(
         "self": "自身",
         "x": "特殊",
     }
+    crafter_factory_item_ids = {
+        "Mill": "millstone",
+        "WoodMill": "millstone_wood",
+        "SawMill": "sawmill",
+        "Spinner": "spinner",
+        "StoneCutter": "stonecutter",
+        "GemCutter": "jewelybench",
+        "Kiln": "klin",
+        "Smelter": "smelter",
+        "RationMaker": "rationmaker",
+        "DyeMaker": "dyemaker",
+        "Butcher": "tool_butcher",
+        "Grindstone": "grindstone",
+        "RuneMold": "rune_mold",
+        "BarrelMaker": "factory_barrel",
+        "Sculpture": "factory_sculpture",
+        "Talisman": "talisman",
+        "Scratch": "scratchmachine",
+        "Incubator": "incubator",
+        "Fortune": "rolling_fortune",
+    }
 
     def name_of(item_id: str) -> str:
         lang = thing_lang.get(str(item_id), {}) or {}
@@ -773,6 +794,12 @@ def recipes(
         if factory in factory_special:
             return factory_special[factory]
         return name_of(factory)
+
+    def crafter_factory_name(factory: str) -> str:
+        item_id = crafter_factory_item_ids.get(factory)
+        if item_id is None:
+            raise PagesError(f"未配置 SourceRecipe.factory 翻译映射：{factory}")
+        return name_of(item_id)
 
     def component_name(component: str) -> str:
         alternatives = component.split("|")
@@ -828,7 +855,7 @@ def recipes(
             [
                 "|-",
                 "| <code>" + str(row.get("id", "")) + "</code>",
-                "| " + factory_name(row.get("factory") or ""),
+                "| " + crafter_factory_name(row.get("factory") or ""),
                 "| " + name_of(row.get("thing") or ""),
                 "| " + str(row.get("num") or "1"),
                 "| " + str(row.get("type") or ""),
